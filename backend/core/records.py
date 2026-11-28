@@ -17,6 +17,9 @@ def get(conn, table, key, lock=False):
 def scan(conn, table):
     return [dict(row) for row in conn.execute(select(table).order_by(table.c.code)).mappings()]
 
+def find(conn, table, **criteria):
+    return [dict(row) for row in conn.execute(select(table).filter_by(**criteria)).mappings()]
+
 def insert(conn, table, **data):
     conn.execute(table.insert().values(**data))
     return data

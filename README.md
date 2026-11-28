@@ -9,6 +9,7 @@
 - 入口设施核验 `entrances`，字段为 `park`（口袋公园）、`ramp`（坡道通行）、`tags`（障碍标记）、`condition`（核验状态）。模型约束位于 `backend/domain/entrances_model.py`，规则位于 `entrances_service.py`。
 - 绕行偏好卡 `walk_profiles`，字段为 `park`（公园）、`avoid`（需避开标记）、`weights`（标记权重）、`minimum`（最低匹配分）。模型约束位于 `backend/domain/walk_profiles_model.py`，规则位于 `walk_profiles_service.py`。
 - 绕行线路单 `detours`，字段为 `profile`（偏好卡）、`entrance`（终点入口）、`walk_m`（绕行距离 m）、`score`（匹配分）、`state`（状态）。模型约束位于 `backend/domain/detours_model.py`，规则位于 `detours_service.py`。
+- 免扣核准 `waiver_grants`（复核员按偏好卡批出的核准项 `approved`、额度 `quota`、已用 `used`、`state`）与扣减预约 `waiver_deductions`（某线路单占用的核准项 `waived`、免掉权重 `weight`、扣后额度 `used_after`）。模型位于 `backend/domain/waiver_model.py`，规则位于 `waiver_service.py`，免扣组合算子在 `waivers.py`。
 - 导视图签注 `map_notes`，字段为 `detour`（线路单）、`legend`（导视文本）、`edition`（图纸版本）。模型约束位于 `backend/domain/map_notes_model.py`，规则位于 `map_notes_service.py`。
 
 团队为模拟的9 人公园维护班，给小型公园步行图维护无障碍入口信息。
@@ -53,8 +54,18 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 |---|---|---|
 | 入口设施核验 | `/entrances` /entrances/inspect | `frontend/src/pages/entrances.js` |
 | 绕行偏好卡 | `/walk_profiles` /walk_profiles/draft-profile，/walk_profiles/match-entrances | `frontend/src/pages/walk_profiles.js` |
-| 绕行线路单 | `/detours` /detours/submit-detour，/detours/withdraw-detour | `frontend/src/pages/detours.js` |
+| 绕行线路单 | `/detours` /detours/submit-detour，/detours/withdraw-detour，/detours/explain | `frontend/src/pages/detours.js` |
+| 免扣核准额度 | `/waivers` /waivers/grant，/waivers/revoke | `frontend/src/pages/waivers.js` |
 | 导视图签注 | `/map_notes` /map_notes/publish-map | `frontend/src/pages/map_notes.js` |
+
+### 免扣核准规则
+
+- 复核员按偏好卡批出核准项和额度；提报匹配分低于门槛时，只免入口实际命中的核准项。
+- 每个命中项要么全额免掉、要么不免；在能过原门槛的组合里挑免掉权重最小的一组，额度按免掉的权重扣。
+- 坡道不通行或入口未现场见证时直接驳回，不占额度；两人同时提报用行锁串行扣减，不会超支。
+- 额度仍未占用才可撤销核准。签注前撤单退回原扣额度，签注后不退。
+- 提报、撤单、核准请求按业务编号幂等：断网重试返回原回执，不重复扣退。
+- 线路单列表和 `/detours/explain` 可查该单免了哪几项、免掉多少权重、额度已用多少。
 
 SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 MultiLabelBinarizer + 加权距离。标记以 MultiLabelBinarizer 编为 0/1，匹配分为 1-实际冲突权重/偏好总权重。结果按分值和坡道通行排序。
 

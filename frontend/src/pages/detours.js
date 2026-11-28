@@ -29,6 +29,22 @@
       "label": "匹配分"
     },
     {
+      "name": "waived",
+      "label": "免扣核准项"
+    },
+    {
+      "name": "waived_weight",
+      "label": "免掉权重"
+    },
+    {
+      "name": "quota_used",
+      "label": "已用额度"
+    },
+    {
+      "name": "quota_limit",
+      "label": "额度上限"
+    },
+    {
       "name": "state",
       "label": "状态"
     }
@@ -96,6 +112,26 @@
         "reviewer"
       ],
       "success": "已写入"
+    },
+    {
+      "name": "explain_detour",
+      "label": "查免扣明细与额度",
+      "path": "/detours/explain",
+      "fields": [
+        {
+          "name": "detour",
+          "label": "线路单号",
+          "kind": "text",
+          "initial": "DP-11"
+        }
+      ],
+      "help": "查看该线路免了哪几项、免掉多少权重、额度已用多少。",
+      "roles": [
+        "operator",
+        "reviewer",
+        "viewer"
+      ],
+      "success": "已查询"
     }
   ]
 };

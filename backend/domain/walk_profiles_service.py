@@ -1,11 +1,8 @@
-from sqlalchemy import select
-
-from core.queueing import submit, result
-from core.records import get, insert, need, scan, update
+from core.queueing import submit
+from core.records import find, get, insert, need, scan
 from domain.entrances_model import entrances
 from domain.walk_profiles_model import walk_profiles
-from domain.detours_model import detours
-from domain.map_notes_model import map_notes
+from domain.waiver_model import waiver_grants
 
 
 def draft_profile(conn, user, data):
@@ -24,4 +21,11 @@ def match_entrances(conn, user, data):
     observed = [row for row in scan(conn, entrances) if row['park'] == profile['park']
                 and row['condition'] == '现场见证']
     need(observed, '没有见证过的入口')
-    return submit(user, {'profile':profile,'entrances':observed})
+    grant_row = next(iter(find(conn, waiver_grants, profile=data.profile, state='生效')), None)
+    # 计算时带上核准项与额度余额，提报复核时可对照。
+    return submit(user, {
+        'profile': profile,
+        'entrances': observed,
+        'waiver': ({'code': grant_row['code'], 'approved': grant_row['approved'],
+                    'limit': grant_row['quota'], 'used': grant_row['used']} if grant_row else None),
+    })

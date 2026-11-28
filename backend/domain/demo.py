@@ -2,6 +2,7 @@ from domain.entrances_model import entrances
 from domain.walk_profiles_model import walk_profiles
 from domain.detours_model import detours
 from domain.map_notes_model import map_notes
+from domain.waiver_model import waiver_grants, waiver_deductions
 
 FIXTURES = [
     (entrances, [{'code': 'PK-E1',
@@ -31,4 +32,12 @@ FIXTURES = [
   'detour': 'DP-01',
   'legend': '从东侧坡道绕行约 72 米',
   'edition': '2026-11-24a'}]),
+    (waiver_grants, [{'code': 'WG-10',
+  'profile': 'PR-10',
+  'approved': ['石阶', '碎石'],
+  'quota': 3,
+  'used': 0,
+  'reviewer': 'reviewer@demo.test',
+  'state': '生效'}]),
+    (waiver_deductions, []),
 ]
